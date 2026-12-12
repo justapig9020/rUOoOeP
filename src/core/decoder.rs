@@ -162,6 +162,13 @@ impl Decoder {
         arguments: &[&str],
         syntax: &[TokenType],
     ) -> Result<(Vec<ArgType>, Option<ArgType>), String> {
+        if arguments.len() != syntax.len() {
+            return Err(format!(
+                "Expected {} operands, got {}",
+                syntax.len(),
+                arguments.len()
+            ));
+        }
         let mut args = Vec::with_capacity(arguments.len());
         let mut writeback = None;
         for (token, expect_type) in arguments.iter().zip(syntax.iter()) {
@@ -402,12 +409,12 @@ impl InstFormatCreater {
     /// # Example
     /// Adding syntax of instruction `addi reg, reg, imm`;
     /// ```
-    /// use TokenType::*;
+    /// use advanced_pipeline::core::decoder::{InstFormat, TokenType::*};
     /// InstFormat::create("addi")
     ///     .add_syntax(Writeback)
     ///     .add_syntax(Register)
     ///     .add_syntax(Immediate)
-    ///     .done()
+    ///     .done();
     /// ```
     pub fn add_syntax(mut self, token_type: TokenType) -> Self {
         self.body.syntax.push(token_type);

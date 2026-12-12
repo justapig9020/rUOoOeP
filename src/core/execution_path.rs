@@ -110,6 +110,15 @@ impl ExecResult {
 }
 
 pub trait ExecPath: Debug + Display {
+    fn snapshot(&self) -> crate::snapshot::UnitSnapshot {
+        crate::snapshot::UnitSnapshot {
+            name: self.name(),
+            kind: self.function(),
+            busy: !self.is_idle(),
+            slots: vec![],
+            activity: None,
+        }
+    }
     fn name(&self) -> String;
     /// Return name of class of fucntional unit.
     fn function(&self) -> String;

@@ -15,6 +15,27 @@ impl fmt::Display for Machine {
 }
 
 impl Machine {
+    pub fn snapshot(&self, cycle: usize) -> crate::snapshot::MachineSnapshot {
+        crate::snapshot::MachineSnapshot {
+            cycle,
+            program: self.iram.clone(),
+            done: self.core.fetch_address() >= self.iram.len()
+                && self.core.is_idle()
+                && self.dram.is_idle(),
+            processor: self.core.snapshot(),
+            memory: self.dram.bytes().to_vec(),
+            memory_activity: self.dram.activity(),
+        }
+    }
+
+    /// Advance issue or drain pending work after the final instruction.
+    pub fn step(&mut self) -> Result<(), String> {
+        if self.core.fetch_address() < self.iram.len() {
+            self.next_cycle()
+        } else {
+            self.next_flush_cycle()
+        }
+    }
     pub fn new(core: Processor, insts: Vec<String>, ram_size: usize) -> Self {
         Self {
             core,

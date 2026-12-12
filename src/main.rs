@@ -1,13 +1,6 @@
-#![feature(trait_upcasting)]
-mod core;
-mod display;
-mod functional_units;
-mod graph;
-mod memory_bus;
-mod util;
-mod virtual_machine;
-use crate::core::processor::Processor;
-use crate::functional_units::factory::{Factory, Function, MemFunction};
+use advanced_pipeline::core::processor::Processor;
+use advanced_pipeline::functional_units::factory::{Factory, Function, MemFunction};
+use advanced_pipeline::virtual_machine;
 use std::io;
 
 fn main() -> Result<(), String> {

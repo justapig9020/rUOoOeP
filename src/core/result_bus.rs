@@ -22,6 +22,11 @@ impl Display for ResultBus {
 }
 
 impl ResultBus {
+    pub fn snapshot(&self) -> Option<String> {
+        self.value
+            .as_ref()
+            .map(|(tag, result)| format!("{result:?} from {tag}"))
+    }
     pub fn new() -> Self {
         Self { value: None }
     }

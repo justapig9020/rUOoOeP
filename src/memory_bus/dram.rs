@@ -20,6 +20,15 @@ impl Display for Dram {
 }
 
 impl Dram {
+    pub fn bytes(&self) -> &[u8] {
+        &self.memory
+    }
+
+    pub fn activity(&self) -> Option<String> {
+        self.request
+            .as_ref()
+            .map(|(remaining, request)| format!("{} · {} cycles remaining", request, remaining))
+    }
     pub fn new(size: usize) -> Self {
         Self {
             memory: vec![0; size],
@@ -44,6 +53,21 @@ impl Dram {
         self.request.is_none()
     }
     pub fn access(&mut self, request: BusAccessRequst) -> Result<(), String> {
+        let (base, len) = match request.request() {
+            BusAccess::Load(base, len) => (*base as usize, *len),
+            BusAccess::Store(base, data) => (*base as usize, data.len()),
+        };
+        let end = base
+            .checked_add(len)
+            .filter(|end| len > 0 && *end <= self.memory.len());
+        if end.is_none() {
+            return Err(format!(
+                "Memory access at {} ({} bytes) exceeds {}-byte RAM",
+                base,
+                len,
+                self.memory.len()
+            ));
+        }
         if self.request.is_some() {
             let msg = String::from("Memory is busy");
             return Err(msg);

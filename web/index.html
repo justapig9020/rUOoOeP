@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101817">
+  <meta name="description" content="ruOoOep：以 Rust 與 WebAssembly 驅動的互動式亂序處理器模擬器。逐週期探索 Tomasulo 演算法、暫存器重新命名與記憶體存取。">
+  <title>ruOoOep — 看見亂序執行</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#playground">跳至模擬器</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="ruOoOep 首頁"><img src="./favicon.svg" width="34" height="34" alt=""><span>ruOoOep<span class="brand-sub">PROCESSOR LAB</span></span></a>
+    <nav aria-label="主選單"><a class="active" href="#playground">實驗台</a><a href="#concepts">工作原理</a><a href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">GitHub</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="intro-title">
+      <div><p class="eyebrow"><span class="tiny-chip" aria-hidden="true">⌘</span> OUT-OF-ORDER. IN PLAIN SIGHT.</p><h1 id="intro-title">讓亂序執行，<br><span>變得一目了然。</span></h1><p class="intro-copy">走進處理器的每一個週期。編輯指令、追蹤資料相依，<br class="desktop-break">親手探索 Tomasulo 演算法如何讓指令並行運作。</p></div>
+      <div class="intro-note"><div class="architecture-label">A SMALL PROCESSOR.<br>A CLOSER LOOK.</div><div class="specs"><span><b>16</b> 暫存器</span><span><b>256 B</b> 記憶體</span><span><b>5</b> 指令</span></div><div class="tech-label"><span class="live-dot"></span> Rust 核心 · WebAssembly · 瀏覽器內執行</div></div>
+    </section>
+    <section id="playground" class="lab" aria-labelledby="lab-title">
+      <div class="lab-heading"><div class="heading-group"><h2 id="lab-title">處理器實驗台</h2><span class="mono muted">LIVE SIMULATION</span></div><span id="engine-status" class="engine-status" role="status">正在載入運算核心…</span></div>
+      <div class="toolbar">
+        <div class="playback"><button id="play" class="button primary" disabled><span aria-hidden="true">▶</span> 執行</button><button id="step" class="button" disabled title="下一週期（N）"><span aria-hidden="true">▸│</span> 單步</button><button id="back" class="icon-button" aria-label="上一週期" title="上一週期" disabled>│◂</button><span class="toolbar-divider"></span><button id="reset" class="icon-button" aria-label="重設模擬" title="重設模擬" disabled>↺</button></div>
+        <div class="settings"><label for="speed">播放速度</label><select id="speed"><option value="1000">1×</option><option value="500" selected>2×</option><option value="200">5×</option><option value="80">12×</option></select><span class="toolbar-divider"></span><label for="unit-count">運算單元</label><select id="unit-count"><option value="1">1 ALU</option><option value="2" selected>2 ALUs</option><option value="3">3 ALUs</option><option value="4">4 ALUs</option></select></div>
+      </div>
+      <div id="error" class="error-banner" role="alert" hidden></div>
+      <noscript><p class="error-banner">請啟用 JavaScript，以載入 WebAssembly 模擬器。</p></noscript>
+      <div class="metrics"><div><span>目前週期 <small>CYCLE</small></span><strong id="cycle">000</strong></div><div><span>已發射指令 <small>ISSUED</small></span><strong id="issued">0 <em>/ 7</em></strong></div><div><span>使用中保留槽 <small>OCCUPIED</small></span><strong id="occupied">0 <em>/ 18</em></strong></div><div><span>模擬狀態 <small>STATUS</small></span><strong class="status-value" id="run-status">準備就緒</strong></div></div>
+      <div class="workspace">
+        <section class="panel program-panel" aria-labelledby="program-title">
+          <div class="panel-heading"><h3 id="program-title"><span class="panel-icon" aria-hidden="true">⌘</span> 指令程式</h3><button id="edit" class="text-button" disabled>編輯</button></div>
+          <label class="sr-only" for="example">選擇範例</label><select id="example" class="example-select"><option value="independent">範例 · 亂序執行</option><option value="dependencies">範例 · 暫存器相依</option><option value="memory">範例 · 記憶體讀寫</option><option value="custom" hidden>自訂程式</option></select>
+          <p id="example-description" class="example-description"></p>
+          <div id="program-list" class="program-list" aria-label="組合語言指令"></div>
+          <div id="editor-panel" hidden><label for="editor" class="sr-only">組合語言程式碼</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea><p id="editor-help" class="editor-help">R0–R15 · 無號 32 位元整數<br>add / addi / lw / sw / nop<br>使用 // 註解，最多 128 條指令。</p><div class="editor-actions"><button id="apply" class="button primary">套用並重設</button><button id="cancel-edit" class="button">取消</button></div></div>
+          <div class="program-footer"><span><i class="key-marker"></i> 下一條指令</span><span id="instruction-count">7 instructions</span></div>
+        </section>
+        <section class="panel execution-panel" aria-labelledby="execution-title">
+          <div class="panel-heading"><h3 id="execution-title"><span class="panel-icon" aria-hidden="true">▧</span> 執行核心</h3><span class="small-label">TOMASULO</span></div>
+          <div class="flow" aria-label="資料流：發射、保留站、執行、寫回"><span id="flow-issue">發射</span><i></i><span id="flow-wait">保留站</span><i></i><span id="flow-exec">執行</span><i></i><span id="flow-write">寫回</span></div>
+          <div class="legend"><span><i class="legend-square waiting"></i>等待相依</span><span><i class="legend-square executing"></i>執行中</span><span><i class="legend-square ready"></i>可執行</span></div>
+          <div id="units" class="units"><p class="empty-message">載入保留站…</p></div>
+          <div id="bus" class="bus"><div><span class="bus-symbol" aria-hidden="true">⌁</span><strong>共同資料匯流排</strong><span class="small-label">CDB</span></div><code id="bus-value">等待執行結果</code></div>
+          <p id="memory-activity" class="memory-activity">記憶體匯流排閒置</p>
+        </section>
+        <section class="panel registers-panel" aria-labelledby="registers-title">
+          <div class="panel-heading"><h3 id="registers-title"><span class="panel-icon" aria-hidden="true">▦</span> 暫存器</h3><span class="small-label">32-BIT</span></div>
+          <p class="panel-description">數值就緒時顯示結果，等待時顯示來源標籤。</p><div id="registers" class="register-grid"></div><p class="register-footnote"><i class="legend-square changed"></i> 本週期變更 <span>初始值皆為 0</span></p>
+        </section>
+      </div>
+      <div class="history"><span class="history-label">週期回看</span><span id="history-current" class="mono">000</span><label class="sr-only" for="history">選擇已執行的週期</label><input id="history" type="range" min="0" max="0" value="0" disabled><span id="history-max" class="mono muted">000</span><span id="history-mode" class="history-mode">即時</span></div>
+      <div class="bottom-grid">
+        <section class="panel memory-panel" aria-labelledby="memory-title"><div class="panel-heading"><h3 id="memory-title">記憶體 <span class="small-label">DRAM · 256 B</span></h3><label class="sr-only" for="memory-page">記憶體位址範圍</label><select id="memory-page"><option value="0">0x00 – 0x3F</option><option value="64">0x40 – 0x7F</option><option value="128">0x80 – 0xBF</option><option value="192">0xC0 – 0xFF</option></select></div><div class="memory-table-wrap"><table class="memory-table"><caption class="sr-only">以十六進位顯示的記憶體位元組</caption><thead><tr><th scope="col">位址</th><th scope="col">+0</th><th scope="col">+1</th><th scope="col">+2</th><th scope="col">+3</th><th scope="col">+4</th><th scope="col">+5</th><th scope="col">+6</th><th scope="col">+7</th></tr></thead><tbody id="memory"></tbody></table></div><p class="memory-note">Big-endian · 每個 word 為 4 bytes · 記憶體延遲由 Rust 核心模擬</p></section>
+        <section class="panel events-panel" aria-labelledby="events-title"><div class="panel-heading"><h3 id="events-title">週期觀察</h3><button id="export" class="text-button" disabled>匯出快照</button></div><ol id="events" class="events"><li class="empty-message">按下「執行」或「單步」，開始追蹤處理器。</li></ol></section>
+      </div>
+      <div class="lab-footer"><span>真正的 Rust 核心。每一個狀態都來自模擬器。</span><span><kbd>Space</kbd> 播放 / 暫停 <kbd>N</kbd> 下一週期</span></div>
+    </section>
+    <section id="concepts" class="concepts" aria-labelledby="concepts-title"><div class="concepts-intro"><p class="eyebrow">BEHIND THE CYCLES</p><h2 id="concepts-title">指令按順序進來，<br>準備好的先跑。</h2><p>這個作品實作 Tomasulo 演算法的核心機制。從一條相依鏈，到多個執行單元，一個週期一個週期地理解。</p><a href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">閱讀原始碼</a></div><div class="concept-details"><article><span class="concept-code">RS</span><div><h3>保留站 · 先等資料，再執行</h3><p>指令發射後留在保留站。當所有運算元就緒，即可進入執行單元；後來的獨立指令因此有機會先完成。</p></div></article><article><span class="concept-code">TAG</span><div><h3>重新命名 · 追蹤來源，解除相依</h3><p>暫存器暫時記住保留槽標籤，例如 arith0(0)。等待中的指令追蹤這個來源，而不是只看暫存器名稱。</p></div></article><article><span class="concept-code">CDB</span><div><h3>結果廣播 · 一個結果，喚醒多處</h3><p>共同資料匯流排廣播結果與標籤，更新對應暫存器，也將資料送給所有等待這個結果的指令。</p></div></article></div></section>
+    <footer class="site-footer"><span><strong>ruOoOep</strong> · An out-of-order processor, made visible.</span><span>Rust + WebAssembly <span class="footer-separator">/</span> MIT License</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

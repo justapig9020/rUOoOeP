@@ -6,7 +6,7 @@ use super::nop_unit;
 use super::register::RegisterFile;
 use super::result_bus::ResultBus;
 use crate::display::into_table;
-use std::collections::{HashMap, LinkedList};
+use std::collections::{BTreeMap, LinkedList};
 use std::fmt::{self, Display};
 
 enum IssueResult {
@@ -44,8 +44,8 @@ impl BusController {
 pub struct Processor {
     pc: usize,
     decoder: Decoder,
-    arithmetic_paths: HashMap<String, Box<dyn ExecPath>>,
-    access_paths: HashMap<String, Box<dyn AccessPath>>,
+    arithmetic_paths: BTreeMap<String, Box<dyn ExecPath>>,
+    access_paths: BTreeMap<String, Box<dyn AccessPath>>,
     bus_controller: BusController,
     register_file: RegisterFile,
     result_bus: ResultBus,
@@ -75,12 +75,59 @@ impl fmt::Display for Processor {
 }
 
 impl Processor {
+    pub fn snapshot(&self) -> crate::snapshot::ProcessorSnapshot {
+        let registers = self
+            .peek_registers()
+            .into_iter()
+            .enumerate()
+            .map(|(i, arg)| crate::snapshot::RegisterSnapshot {
+                name: format!("R{}", i),
+                value: arg.val(),
+                tag: match arg {
+                    ArgState::Waiting(tag) => Some(tag.to_string()),
+                    _ => None,
+                },
+            })
+            .collect();
+        let mut units: Vec<_> = self
+            .arithmetic_paths
+            .values()
+            .filter(|unit| unit.function() != "nop")
+            .map(|unit| unit.snapshot())
+            .collect();
+        units.extend(self.access_paths.values().map(|unit| unit.snapshot()));
+        crate::snapshot::ProcessorSnapshot {
+            pc: self.pc,
+            registers,
+            units,
+            bus: self.result_bus.snapshot(),
+            memory_queue: self
+                .bus_controller
+                .access_queue
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+        }
+    }
+
+    /// Check syntax and register bounds without executing the instruction.
+    pub fn validate_instruction(&mut self, instruction: &str) -> Result<(), String> {
+        let decoded = self.decoder.decode(instruction)?;
+        for arg in decoded.arguments().iter().chain(decoded.writeback().iter()) {
+            if let ArgType::Reg(index) = arg {
+                if *index >= self.register_file.size() {
+                    return Err(format!("Register R{} is out of range (R0–R15)", index));
+                }
+            }
+        }
+        Ok(())
+    }
     pub fn new() -> Self {
         let mut ret = Self {
             pc: 0,
             decoder: Decoder::new(),
-            arithmetic_paths: HashMap::new(),
-            access_paths: HashMap::new(),
+            arithmetic_paths: BTreeMap::new(),
+            access_paths: BTreeMap::new(),
             bus_controller: BusController::new(),
             register_file: RegisterFile::new(),
             result_bus: ResultBus::new(),
@@ -250,7 +297,6 @@ impl Processor {
             .count();
         let no_instruction_executing = executing_arith + executing_mem == 0;
         let no_writeback = self.result_bus.is_free();
-        println!("{no_instruction_executing} {no_writeback}");
         no_instruction_executing && no_writeback
     }
     pub fn bus_access(&mut self) -> Option<BusAccessRequst> {

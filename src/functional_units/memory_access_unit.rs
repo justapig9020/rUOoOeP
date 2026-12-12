@@ -422,7 +422,7 @@ impl EvaluationUnit {
     fn exec(_inst: String, base: u32, offset: u32) -> Self {
         Self {
             remain_cycle: EVALUATION_LATENCY,
-            result: base + offset,
+            result: base.wrapping_add(offset),
         }
     }
     /// Execute next clock cycle for evaluation unit
@@ -540,7 +540,10 @@ impl Unit {
             .ok_or_else(||String::from("Expect instruction in evaluating queue while issuing instruction to reservation station"))?;
 
         let (access_type, len) = AccessType::parse(issuing.command());
-        let access_range = evaluated_base..evaluated_base + len as u32;
+        let end = evaluated_base
+            .checked_add(len as u32)
+            .ok_or_else(|| String::from("Memory address overflow"))?;
+        let access_range = evaluated_base..end;
         let dependiencies = self.dependency_check(access_type, access_range);
 
         issuing.evaluated(evaluated_base, dependiencies);
@@ -558,6 +561,26 @@ impl Unit {
 }
 
 impl ExecPath for Unit {
+    fn snapshot(&self) -> crate::snapshot::UnitSnapshot {
+        let mut slots = self.load_station.snapshot(&self.name, 0);
+        slots.extend(self.store_station.snapshot(&self.name, LOAD_STATION_SIZE));
+        for (index, inst) in &self.evaluation_queue {
+            let logical = Self::physical_slot_id_to_logical(*index, inst.access_type());
+            let slot = &mut slots[logical];
+            slot.instruction = inst.command().to_string();
+            slot.operands = inst.arguments().iter().map(ToString::to_string).collect();
+        }
+        crate::snapshot::UnitSnapshot {
+            name: self.name(),
+            kind: self.function(),
+            busy: !self.is_idle(),
+            slots,
+            activity: self
+                .evaluating
+                .as_ref()
+                .map(|_| String::from("Evaluating memory address")),
+        }
+    }
     fn name(&self) -> String {
         self.name.clone()
     }

@@ -93,6 +93,31 @@ mod resrvation_station {
 }
 
 impl ReservationStation {
+    pub fn snapshot(&self, name: &str, offset: usize) -> Vec<crate::snapshot::SlotSnapshot> {
+        self.slots
+            .iter()
+            .enumerate()
+            .map(|(index, slot)| {
+                let (state, inst) = match slot {
+                    SlotState::Empty => ("empty", None),
+                    SlotState::Reserved => ("reserved", None),
+                    SlotState::Pending(inst) => (
+                        if inst.is_ready() { "ready" } else { "waiting" },
+                        Some(inst),
+                    ),
+                    SlotState::Executing(inst) => ("executing", Some(inst)),
+                };
+                crate::snapshot::SlotSnapshot {
+                    tag: format!("{}({})", name, index + offset),
+                    state,
+                    instruction: inst.map_or(String::new(), |i| i.command().to_string()),
+                    operands: inst.map_or(vec![], |i| {
+                        i.arguments().iter().map(ToString::to_string).collect()
+                    }),
+                }
+            })
+            .collect()
+    }
     pub fn new(size: usize) -> Self {
         Self {
             slots: (0..size).map(|_| SlotState::Empty).collect(),

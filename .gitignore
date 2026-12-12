@@ -1,2 +1,6 @@
 /target
 tags
+/web/pkg/
+/dist/
+.DS_Store
+**/target/

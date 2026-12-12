@@ -15,6 +15,15 @@ pub struct Unit {
 }
 
 impl ExecPath for Unit {
+    fn snapshot(&self) -> crate::snapshot::UnitSnapshot {
+        crate::snapshot::UnitSnapshot {
+            name: self.name(),
+            kind: self.function(),
+            busy: !self.is_idle(),
+            slots: self.station.snapshot(&self.name, 0),
+            activity: self.exec.as_ref().map(ToString::to_string),
+        }
+    }
     fn name(&self) -> String {
         self.name.clone()
     }
@@ -193,7 +202,7 @@ impl Display for ExecUnit {
 impl ExecUnit {
     fn exec(tag: RStag, inst: String, arg0: u32, arg1: u32) -> Self {
         let (cycle, result) = match inst.as_str() {
-            "add" | "addi" => (1, arg0 + arg1),
+            "add" | "addi" => (1, arg0.wrapping_add(arg1)),
             _ => (0, 0),
         };
         Self {
