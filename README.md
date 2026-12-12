@@ -36,6 +36,12 @@ WebAssembly. It includes three editable assembly examples, play/pause and
 single-cycle controls, cycle history, reservation stations, register renaming,
 memory inspection, and downloadable JSON snapshots. No backend is required.
 
+The demo is available in [Traditional Chinese](https://justapig9020.github.io/rUOoOeP/)
+and [English](https://justapig9020.github.io/rUOoOeP/en/). Use the language link
+in the header to switch pages. Each language has a static HTML entry point;
+both share the same simulation code and WASM module. Runtime translations live
+in `web/i18n.js`, with localized example descriptions in `web/examples.js`.
+
 ### Build and preview locally
 
 Install a current stable Rust toolchain, Node.js 22 or newer, and wasm-pack:
@@ -47,7 +53,8 @@ npm run build
 npm run dev
 ```
 
-Open `http://127.0.0.1:4173`. The build creates `dist/` with HTML, CSS,
+Open `http://127.0.0.1:4173` for Traditional Chinese or
+`http://127.0.0.1:4173/en/` for English. The build creates `dist/` with HTML, CSS,
 JavaScript, and the compiled WASM module. The frontend has no npm dependencies;
 `npm install` is unnecessary. Serve over HTTP rather than opening `index.html`
 as a local file. Google Fonts are optional; system fonts work offline.

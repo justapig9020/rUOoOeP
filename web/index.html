@@ -8,12 +8,14 @@
   <title>ruOoOep — 看見亂序執行</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="alternate" hreflang="zh-Hant" href="./">
+  <link rel="alternate" hreflang="en" href="./en/">
 </head>
 <body>
   <a class="skip-link" href="#playground">跳至模擬器</a>
   <header class="site-header wrap">
     <a class="brand" href="./" aria-label="ruOoOep 首頁"><img src="./favicon.svg" width="34" height="34" alt=""><span>ruOoOep<span class="brand-sub">PROCESSOR LAB</span></span></a>
-    <nav aria-label="主選單"><a class="active" href="#playground">實驗台</a><a href="#concepts">工作原理</a><a href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">GitHub</a></nav>
+    <nav aria-label="主選單"><a class="active" href="#playground">實驗台</a><a class="concept-link" href="#concepts">工作原理</a><a class="source-link" href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">GitHub</a><a class="language-switch" href="./en/" lang="en" hreflang="en" aria-label="Switch to English">EN</a></nav>
   </header>
   <main class="wrap">
     <section class="intro" aria-labelledby="intro-title">
@@ -36,7 +38,7 @@
           <p id="example-description" class="example-description"></p>
           <div id="program-list" class="program-list" aria-label="組合語言指令"></div>
           <div id="editor-panel" hidden><label for="editor" class="sr-only">組合語言程式碼</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea><p id="editor-help" class="editor-help">R0–R15 · 無號 32 位元整數<br>add / addi / lw / sw / nop<br>使用 // 註解，最多 128 條指令。</p><div class="editor-actions"><button id="apply" class="button primary">套用並重設</button><button id="cancel-edit" class="button">取消</button></div></div>
-          <div class="program-footer"><span><i class="key-marker"></i> 下一條指令</span><span id="instruction-count">7 instructions</span></div>
+          <div class="program-footer"><span><i class="key-marker"></i> 下一條指令</span><span id="instruction-count">7 條指令</span></div>
         </section>
         <section class="panel execution-panel" aria-labelledby="execution-title">
           <div class="panel-heading"><h3 id="execution-title"><span class="panel-icon" aria-hidden="true">▧</span> 執行核心</h3><span class="small-label">TOMASULO</span></div>

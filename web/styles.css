@@ -1411,7 +1411,7 @@ textarea {
         gap:10px;
         font-size:.6875rem;
     }
-    .site-header nav a:last-child {
+    .site-header nav .source-link {
         display:none;
     }
     .memory-panel .panel-heading {
@@ -1434,6 +1434,77 @@ textarea {
     }
     .memory-activity {
         font-size:.75rem;
+    }
+}
+
+.site-header .language-switch {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 7px 10px;
+    color: var(--mint);
+    font-size: .875rem;
+    white-space: nowrap;
+}
+
+.site-header .language-switch:hover {
+    background: var(--raised);
+    border-color: var(--mint);
+}
+
+html[lang="en"] .intro-copy {
+    max-width: 550px;
+}
+
+html[lang="en"] .lab-heading {
+    flex-wrap: wrap;
+}
+
+html[lang="en"] .metrics small {
+    display: none;
+}
+
+html[lang="en"] .unit-head {
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+html[lang="en"] .unit-head h4 {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+    html[lang="en"] .heading-group .mono {
+        display: none;
+    }
+    html[lang="en"] .flow {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    html[lang="en"] .flow span {
+        padding-left: 5px;
+        padding-right: 5px;
+        font-size: .75rem;
+    }
+    html[lang="en"] .history {
+        gap: 7px;
+    }
+    html[lang="en"] .history-label {
+        white-space: nowrap;
+    }
+    html[lang="en"] .memory-panel .panel-heading {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 560px) {
+    .site-header nav {
+        gap: 12px;
+    }
+    .site-header nav .concept-link {
+        display: none;
+    }
+    .site-header .language-switch {
+        padding: 7px 8px;
     }
 }
 

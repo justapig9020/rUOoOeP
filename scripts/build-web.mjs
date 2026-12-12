@@ -8,9 +8,11 @@ if (result.error) console.error('Install wasm-pack first: cargo install wasm-pac
 if (result.error || result.status !== 0) process.exit(result.status || 1);
 await rm(new URL('../dist/', import.meta.url), { recursive: true, force: true });
 await mkdir(new URL('../dist/pkg/', import.meta.url), { recursive: true });
-for (const name of ['index.html', 'styles.css', 'app.js', 'examples.js', 'favicon.svg']) {
+for (const name of ['index.html', 'styles.css', 'app.js', 'examples.js', 'i18n.js', 'favicon.svg']) {
   await cp(new URL(`../web/${name}`, import.meta.url), new URL(`../dist/${name}`, import.meta.url));
 }
+await mkdir(new URL('../dist/en/', import.meta.url), { recursive: true });
+await cp(new URL('../web/en/index.html', import.meta.url), new URL('../dist/en/index.html', import.meta.url));
 for (const name of ['advanced_pipeline.js', 'advanced_pipeline_bg.wasm', 'package.json']) {
   await cp(new URL(`../web/pkg/${name}`, import.meta.url), new URL(`../dist/pkg/${name}`, import.meta.url));
 }

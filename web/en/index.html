@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101817">
+  <meta name="description" content="An interactive out-of-order processor simulator powered by Rust and WebAssembly. Explore Tomasulo’s algorithm, register renaming, and memory access, one cycle at a time.">
+  <title>ruOoOep — Out of order, in plain sight</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="alternate" hreflang="zh-Hant" href="../">
+  <link rel="alternate" hreflang="en" href="./">
+</head>
+<body>
+  <a class="skip-link" href="#playground">Skip to simulator</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="ruOoOep home"><img src="../favicon.svg" width="34" height="34" alt=""><span>ruOoOep<span class="brand-sub">PROCESSOR LAB</span></span></a>
+    <nav aria-label="Main navigation"><a class="active" href="#playground">Playground</a><a class="concept-link" href="#concepts">How it works</a><a class="source-link" href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">GitHub</a><a class="language-switch" href="../" lang="zh-Hant" hreflang="zh-Hant" aria-label="Switch to Traditional Chinese">繁中</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="intro-title">
+      <div><p class="eyebrow"><span class="tiny-chip" aria-hidden="true">⌘</span> A HANDS-ON TOMASULO SIMULATOR</p><h1 id="intro-title">Out of order.<br><span>In plain sight.</span></h1><p class="intro-copy">Step inside every processor cycle. Edit instructions, follow data dependencies, and see Tomasulo’s algorithm at work.</p></div>
+      <div class="intro-note"><div class="architecture-label">A SMALL PROCESSOR.<br>A CLOSER LOOK.</div><div class="specs"><span><b>16</b> Registers</span><span><b>256 B</b> Memory</span><span><b>5</b> Instructions</span></div><div class="tech-label"><span class="live-dot"></span> Rust core · WebAssembly · Runs in your browser</div></div>
+    </section>
+    <section id="playground" class="lab" aria-labelledby="lab-title">
+      <div class="lab-heading"><div class="heading-group"><h2 id="lab-title">Processor playground</h2><span class="mono muted">LIVE SIMULATION</span></div><span id="engine-status" class="engine-status" role="status">Loading simulation engine…</span></div>
+      <div class="toolbar">
+        <div class="playback"><button id="play" class="button primary" disabled><span aria-hidden="true">▶</span> Run</button><button id="step" class="button" disabled title="Next cycle (N)"><span aria-hidden="true">▸│</span> Step</button><button id="back" class="icon-button" aria-label="Previous cycle" title="Previous cycle" disabled>│◂</button><span class="toolbar-divider"></span><button id="reset" class="icon-button" aria-label="Reset simulation" title="Reset simulation" disabled>↺</button></div>
+        <div class="settings"><label for="speed">Speed</label><select id="speed"><option value="1000">1×</option><option value="500" selected>2×</option><option value="200">5×</option><option value="80">12×</option></select><span class="toolbar-divider"></span><label for="unit-count">ALUs</label><select id="unit-count"><option value="1">1 ALU</option><option value="2" selected>2 ALUs</option><option value="3">3 ALUs</option><option value="4">4 ALUs</option></select></div>
+      </div>
+      <div id="error" class="error-banner" role="alert" hidden></div>
+      <noscript><p class="error-banner">Please enable JavaScript to load the WebAssembly simulator.</p></noscript>
+      <div class="metrics"><div><span>Current cycle <small>CYCLE</small></span><strong id="cycle">000</strong></div><div><span>Instructions issued <small>ISSUED</small></span><strong id="issued">0 <em>/ 7</em></strong></div><div><span>Occupied slots <small>OCCUPIED</small></span><strong id="occupied">0 <em>/ 18</em></strong></div><div><span>Simulation status <small>STATUS</small></span><strong class="status-value" id="run-status">Ready</strong></div></div>
+      <div class="workspace">
+        <section class="panel program-panel" aria-labelledby="program-title">
+          <div class="panel-heading"><h3 id="program-title"><span class="panel-icon" aria-hidden="true">⌘</span> Program</h3><button id="edit" class="text-button" disabled>Edit</button></div>
+          <label class="sr-only" for="example">Choose an example</label><select id="example" class="example-select"><option value="independent">Example · Out-of-order execution</option><option value="dependencies">Example · Register dependencies</option><option value="memory">Example · Memory access</option><option value="custom" hidden>Custom program</option></select>
+          <p id="example-description" class="example-description"></p>
+          <div id="program-list" class="program-list" aria-label="Assembly instructions"></div>
+          <div id="editor-panel" hidden><label for="editor" class="sr-only">Assembly source code</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea><p id="editor-help" class="editor-help">R0–R15 · Unsigned 32-bit integers<br>add / addi / lw / sw / nop<br>Use // for comments. Up to 128 instructions.</p><div class="editor-actions"><button id="apply" class="button primary">Apply &amp; reset</button><button id="cancel-edit" class="button">Cancel</button></div></div>
+          <div class="program-footer"><span><i class="key-marker"></i> Next instruction</span><span id="instruction-count">7 instructions</span></div>
+        </section>
+        <section class="panel execution-panel" aria-labelledby="execution-title">
+          <div class="panel-heading"><h3 id="execution-title"><span class="panel-icon" aria-hidden="true">▧</span> Execution core</h3><span class="small-label">TOMASULO</span></div>
+          <div class="flow" aria-label="Data flow: issue, reservation stations, execute, write back"><span id="flow-issue">Issue</span><i></i><span id="flow-wait">Reserve</span><i></i><span id="flow-exec">Execute</span><i></i><span id="flow-write">Write back</span></div>
+          <div class="legend"><span><i class="legend-square waiting"></i>Waiting</span><span><i class="legend-square executing"></i>Executing</span><span><i class="legend-square ready"></i>Ready</span></div>
+          <div id="units" class="units"><p class="empty-message">Loading reservation stations…</p></div>
+          <div id="bus" class="bus"><div><span class="bus-symbol" aria-hidden="true">⌁</span><strong>Common data bus</strong><span class="small-label">CDB</span></div><code id="bus-value">Waiting for a result</code></div>
+          <p id="memory-activity" class="memory-activity">Memory bus idle</p>
+        </section>
+        <section class="panel registers-panel" aria-labelledby="registers-title">
+          <div class="panel-heading"><h3 id="registers-title"><span class="panel-icon" aria-hidden="true">▦</span> Registers</h3><span class="small-label">32-BIT</span></div>
+          <p class="panel-description">Ready values show results. Pending values show their source tags.</p><div id="registers" class="register-grid"></div><p class="register-footnote"><i class="legend-square changed"></i> Changed this cycle <span>Initially all zero</span></p>
+        </section>
+      </div>
+      <div class="history"><span class="history-label">Cycle history</span><span id="history-current" class="mono">000</span><label class="sr-only" for="history">Choose a recorded cycle</label><input id="history" type="range" min="0" max="0" value="0" disabled><span id="history-max" class="mono muted">000</span><span id="history-mode" class="history-mode">Live</span></div>
+      <div class="bottom-grid">
+        <section class="panel memory-panel" aria-labelledby="memory-title"><div class="panel-heading"><h3 id="memory-title">Memory <span class="small-label">DRAM · 256 B</span></h3><label class="sr-only" for="memory-page">Memory address range</label><select id="memory-page"><option value="0">0x00 – 0x3F</option><option value="64">0x40 – 0x7F</option><option value="128">0x80 – 0xBF</option><option value="192">0xC0 – 0xFF</option></select></div><div class="memory-table-wrap"><table class="memory-table"><caption class="sr-only">Memory bytes in hexadecimal</caption><thead><tr><th scope="col">Address</th><th scope="col">+0</th><th scope="col">+1</th><th scope="col">+2</th><th scope="col">+3</th><th scope="col">+4</th><th scope="col">+5</th><th scope="col">+6</th><th scope="col">+7</th></tr></thead><tbody id="memory"></tbody></table></div><p class="memory-note">Big-endian · 4 bytes per word · Memory latency simulated by the Rust core</p></section>
+        <section class="panel events-panel" aria-labelledby="events-title"><div class="panel-heading"><h3 id="events-title">Cycle log</h3><button id="export" class="text-button" disabled>Export snapshot</button></div><ol id="events" class="events"><li class="empty-message">Select Run or Step to start tracing the processor.</li></ol></section>
+      </div>
+      <div class="lab-footer"><span>Powered by the Rust core. Every state comes from the simulator.</span><span><kbd>Space</kbd> Play / pause <kbd>N</kbd> Next cycle</span></div>
+    </section>
+    <section id="concepts" class="concepts" aria-labelledby="concepts-title"><div class="concepts-intro"><p class="eyebrow">BEHIND THE CYCLES</p><h2 id="concepts-title">Instructions arrive in order.<br>The ready ones run first.</h2><p>Explore the core mechanisms of Tomasulo’s algorithm, from a single dependency chain to multiple execution units, one cycle at a time.</p><a href="https://github.com/justapig9020/rUOoOeP" target="_blank" rel="noreferrer">Explore the source</a></div><div class="concept-details"><article><span class="concept-code">RS</span><div><h3>Reservation stations · Wait for data, then execute</h3><p>Issued instructions wait in reservation stations. When every operand is ready, an instruction can execute, allowing later independent instructions to finish first.</p></div></article><article><span class="concept-code">TAG</span><div><h3>Register renaming · Track the source</h3><p>A register temporarily holds a reservation-slot tag, such as arith0(0). Waiting instructions track that specific source of data, rather than just the register name.</p></div></article><article><span class="concept-code">CDB</span><div><h3>Result broadcast · One result, many listeners</h3><p>The common data bus broadcasts a result and its tag, updating matching registers and forwarding the value to every instruction waiting for it.</p></div></article></div></section>
+    <footer class="site-footer"><span><strong>ruOoOep</strong> · An out-of-order processor, made visible.</span><span>Rust + WebAssembly <span class="footer-separator">/</span> MIT License</span></footer>
+  </main>
+  <script type="module" src="../app.js"></script>
+</body>
+</html>
